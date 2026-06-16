@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Plus, X, Loader2, AlertCircle, CheckCircle2 } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useStellar } from "@/components/web3-provider"
-import { useDeployPool, useInitializePool, useRegisterPool } from "@/hooks/useJointSaveContracts"
+import { useDeployPool, useInitializePool, useRegisterPool, useSetReputationTracker } from "@/hooks/useJointSaveContracts"
 
 function isValidStellarAddress(addr: string) {
   return /^G[A-Z2-7]{55}$/.test(addr)
@@ -44,6 +44,7 @@ export function RotationalForm() {
   const { deploy } = useDeployPool()
   const { initRotational } = useInitializePool()
   const { register } = useRegisterPool("rotational")
+  const { setTracker } = useSetReputationTracker()
 
   // Always include creator as first member
   const allMembers = address ? [address, ...members] : members
@@ -87,6 +88,13 @@ export function RotationalForm() {
         await register(address, contractId)
       } catch (regErr: any) {
         console.warn("Factory registration skipped:", regErr.message)
+      }
+
+      // 3b. Wire up the reputation tracker (best-effort — feature is additive)
+      try {
+        await setTracker(contractId)
+      } catch (repErr: any) {
+        console.warn("Reputation tracker wiring skipped:", repErr.message)
       }
 
       // 4. Save metadata to DB
