@@ -3,8 +3,9 @@
 import { Card } from "@/components/ui/card"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
-import { CheckCircle2, Clock, XCircle, Loader2 } from "lucide-react"
+import { CheckCircle2, Clock, XCircle, Loader2, Award } from "lucide-react"
 import { useState, useEffect } from "react"
+import { fetchReputation, type ReputationScore } from "@/hooks/useJointSaveContracts"
 
 interface Member {
   id: string
@@ -16,6 +17,7 @@ interface Member {
 
 export function GroupMembers({ groupId }: { groupId: string }) {
   const [members, setMembers] = useState<Member[]>([])
+  const [reputations, setReputations] = useState<Record<string, ReputationScore>>({})
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -29,12 +31,21 @@ export function GroupMembers({ groupId }: { groupId: string }) {
 
       if (pool.pool_members) {
         setMembers(pool.pool_members)
+        loadReputations(pool.pool_members)
       }
     } catch (err) {
       console.error('Failed to fetch members:', err)
     } finally {
       setLoading(false)
     }
+  }
+
+  const loadReputations = async (members: Member[]) => {
+    const results = await Promise.allSettled(
+      members.map(async (m) => [m.member_address, await fetchReputation(m.member_address)] as const)
+    )
+    const entries = results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []))
+    setReputations(Object.fromEntries(entries))
   }
 
   const formatAddress = (address: string) => {
@@ -72,6 +83,12 @@ export function GroupMembers({ groupId }: { groupId: string }) {
                 </div>
               </div>
               <div className="flex items-center gap-2">
+                {reputations[member.member_address] && (
+                  <Badge variant="outline" className="text-xs font-normal gap-1">
+                    <Award className="h-3 w-3" />
+                    {Math.round(reputations[member.member_address].onTimeRate / 100)}% on-time
+                  </Badge>
+                )}
                 {member.status === "paid" && <CheckCircle2 className="h-4 w-4 text-primary" />}
                 {member.status === "pending" && <Clock className="h-4 w-4 text-muted-foreground" />}
                 {member.status === "late" && <XCircle className="h-4 w-4 text-destructive" />}

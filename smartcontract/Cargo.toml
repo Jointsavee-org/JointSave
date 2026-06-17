@@ -4,6 +4,7 @@ members = [
     "contracts/rotational",
     "contracts/target",
     "contracts/flexible",
+    "contracts/reputation",
 ]
 resolver = "2"
 
