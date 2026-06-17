@@ -1,14 +1,50 @@
 "use client"
 
+import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
 import Image from "next/image"
 import { useStellar } from "@/components/web3-provider"
-import { Menu } from "lucide-react"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { ThemeToggle } from "@/components/ui/theme-toggle"
+import { useRouter } from "next/navigation"
+import { useToast } from "@/hooks/use-toast"
+import { Copy, Check, ExternalLink, LogOut, ChevronDown } from "lucide-react"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 
 export function DashboardHeader() {
-  const { address, disconnect } = useStellar()
+  const { address, walletId, disconnect } = useStellar()
+  const router = useRouter()
+  const { toast } = useToast()
+  const [copied, setCopied] = useState(false)
+
+  const truncatedAddress = address
+    ? `${address.slice(0, 4)}...${address.slice(-4)}`
+    : ""
+
+  const explorerUrl =
+    address && walletId
+      ? `https://stellar.expert/explorer/testnet/account/${address}?tab=operations&network=${walletId}`
+      : address
+        ? `https://stellar.expert/explorer/testnet/account/${address}`
+        : "#"
+
+  const handleDisconnect = () => {
+    disconnect()
+    router.push("/")
+  }
+
+  const handleCopyAddress = async () => {
+    if (!address) return
+    await navigator.clipboard.writeText(address)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2500)
+  }
 
   return (
     <header className="sticky top-0 z-50 border-b border-border/40 bg-background/80 backdrop-blur-lg">
@@ -16,10 +52,10 @@ export function DashboardHeader() {
         <div className="flex h-16 items-center justify-between">
           <Link href="/" className="flex items-center gap-2">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl overflow-hidden">
-              <Image 
-                src="/joint-save.jpg" 
-                alt="JointSave Logo" 
-                width={40} 
+              <Image
+                src="/joint-save.jpg"
+                alt="JointSave Logo"
+                width={40}
                 height={40}
                 className="object-cover"
               />
@@ -28,22 +64,51 @@ export function DashboardHeader() {
           </Link>
 
           <div className="flex items-center gap-4">
-            <Button onClick={disconnect} variant="outline" className="hidden sm:flex">
-              {address?.slice(0, 6)}...{address?.slice(-4)}
-            </Button>
-
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="sm:hidden">
-                  <Menu className="h-5 w-5" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={disconnect}>
-                  Disconnect: {address?.slice(0, 6)}...{address?.slice(-4)}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <ThemeToggle />
+            {address ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" className="gap-2">
+                    <span className="hidden sm:inline">{truncatedAddress}</span>
+                    <span className="sm:hidden">{truncatedAddress}</span>
+                    <ChevronDown className="h-4 w-4 opacity-60" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuItem className="cursor-default font-mono text-xs">
+                    {address}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={handleCopyAddress}>
+                    {copied ? <Check className="mr-2 h-4 w-4" /> : <Copy className="mr-2 h-4 w-4" />}
+                    {copied ? "Copied" : "Copy Address"}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <a
+                      href={explorerUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex w-full cursor-pointer items-center"
+                    >
+                      <ExternalLink className="mr-2 h-4 w-4" />
+                      View on Explorer
+                    </a>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={handleDisconnect}
+                    variant="destructive"
+                  >
+                    <LogOut className="mr-2 h-4 w-4" />
+                    Disconnect Wallet
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <Button asChild variant="outline">
+                <Link href="/">Back to Home</Link>
+              </Button>
+            )}
           </div>
         </div>
       </div>
