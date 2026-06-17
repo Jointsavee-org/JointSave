@@ -41,9 +41,10 @@ export function GroupMembers({ groupId }: { groupId: string }) {
   }
 
   const loadReputations = async (members: Member[]) => {
-    const entries = await Promise.all(
+    const results = await Promise.allSettled(
       members.map(async (m) => [m.member_address, await fetchReputation(m.member_address)] as const)
     )
+    const entries = results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []))
     setReputations(Object.fromEntries(entries))
   }
 
